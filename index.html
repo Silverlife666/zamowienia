@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zamówienie do drukarni – Emburn</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--navy:#1f3f6e;--blue:#2f6db5;--band:#e3edf7;--bg:#f5f8fc;--txt:#5b6b82;--line:#c9d6e6}
+*{box-sizing:border-box}
+body{margin:0;font-family:Roboto,Arial,sans-serif;background:#dfe6ef;color:var(--navy)}
+#app{display:flex;height:100vh}
+#editor{width:42%;flex:none;background:#fff;overflow-y:auto;border-right:1px solid var(--line);padding:0 16px 30px}
+#bar{position:sticky;top:0;background:#fff;padding:12px 0 8px;z-index:5;border-bottom:1px solid var(--line)}
+#bar h1{font-size:17px;margin:0 0 8px}
+#bar h1 small{font-size:10px;font-weight:400;color:#7a8794;margin-left:8px}
+.row{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}.row>*{flex:1}
+button{padding:8px;border:0;border-radius:4px;background:var(--blue);color:#fff;font:500 12px Roboto,Arial;cursor:pointer}
+button.alt{background:var(--navy)}button.soft{background:var(--band);color:var(--navy)}button.x{background:#f3d9d9;color:#a33}
+.tabs button{background:var(--band);color:var(--navy)}.tabs button.on{background:var(--navy);color:#fff}
+h2{font-size:12px;margin:18px 0 4px;color:var(--blue);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--line);padding-bottom:3px}
+label{display:block;font-size:11px;color:var(--txt);margin:8px 0 2px}
+label.ck{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--navy);margin:8px 0 2px}
+input[type=text],input[type=password],input[type=number],input[type=date],textarea,select{width:100%;font:13px Roboto,Arial;padding:6px 8px;border:1px solid var(--line);border-radius:4px;color:var(--navy);background:#fff}
+textarea{min-height:60px;resize:vertical}
+details{border:1px solid var(--line);border-radius:4px;margin:6px 0;padding:0 10px}
+details[open]{padding-bottom:10px}
+summary{cursor:pointer;font-size:12px;font-weight:700;padding:8px 0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;align-items:end}
+.card{background:var(--bg);border-left:3px solid var(--blue);padding:4px 10px 10px;margin:8px 0}
+.hint{font-size:10px;color:var(--txt);margin-top:2px}
+.err{color:#b33!important}
+#msg div{font-size:11px;padding:5px 8px;margin:4px 0;border-radius:4px}
+#msg .e{background:#f9e0e0;color:#932}#msg .w{background:#fff2d1;color:#75590a}#msg .s{background:#e0f2e4;color:#1d6b36}
+#preview{flex:1;min-width:0;padding:16px;overflow:auto}
+#pages{width:210mm;transform-origin:top left}
+.page{width:210mm;height:296.5mm;background:#fff;margin-bottom:16px;position:relative;overflow:hidden;padding:12mm 14mm 0;box-shadow:0 2px 10px #0003;page-break-after:always}
+.page:last-child{page-break-after:auto}
+.top{display:flex;justify-content:space-between;font-size:8.5px;font-weight:500;margin-bottom:5mm}
+.top b{letter-spacing:.12em}
+.body{height:262mm;overflow:hidden;display:flow-root}
+.blk{display:flow-root}
+.title{font-size:19px;font-weight:700;text-transform:uppercase;margin-bottom:1.5mm}
+.sub{font-size:10px;color:var(--txt);margin-bottom:3mm;overflow-wrap:anywhere}
+h3{font-size:11px;margin:3mm 0 2mm;padding:4px 0 4px 8px;border-left:3px solid var(--blue);background:var(--band);text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font-size:8.5px;table-layout:fixed}
+th{background:var(--navy);color:#fff;text-align:left;padding:3px 6px;font-weight:500;font-size:7.5px;text-transform:uppercase}
+td{padding:3px 6px;border-bottom:1px solid var(--line);color:var(--txt);vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}
+tr:nth-child(even) td{background:var(--bg)}
+td:first-child{color:var(--navy);font-weight:500}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:3mm;align-items:start;margin-bottom:2.5mm}
+.imgs{display:flex;gap:3mm;margin-bottom:2mm}
+.imgs figure{flex:1;margin:0;border:1px solid var(--line);background:var(--bg);text-align:center;padding:2mm;min-width:0}
+.imgs img{max-width:100%;height:48mm;object-fit:contain}
+.imgs figcaption{font-size:8px;color:var(--txt)}
+.note{font-size:9px;color:var(--txt);white-space:pre-wrap;margin:0 0 2mm}
+.sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6mm;margin-top:12mm;font-size:8.5px;color:var(--txt)}
+.sign div{border-top:1px solid var(--navy);padding-top:3px}
+.foot{position:absolute;left:14mm;right:14mm;bottom:8mm;display:flex;justify-content:space-between;font-size:8px;color:var(--txt);border-top:1px solid var(--line);padding-top:4px}
+@media(max-width:800px){#app{display:block;height:auto}#editor{width:100%;overflow:visible}#bar{position:static}}
+@media print{
+ @page{size:A4;margin:0}
+ body{background:#fff}#editor{display:none}#app{display:block;height:auto}#preview{padding:0;overflow:visible}
+ #pages{transform:none!important;height:auto!important}.page{margin:0;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="editor">
+ <div id="bar">
+  <h1>Zamówienie do drukarni <small id="appver"></small></h1>
+  <div class="row">
+   <select id="lang"><option value="pl">Język zamówienia: PL</option><option value="en">Język zamówienia: EN</option><option value="both">Język zamówienia: PL / EN</option></select>
+   <select id="view"><option value="printer">Podgląd: kopia dla drukarni</option><option value="internal">Podgląd: wewnętrzny</option><option value="ws">Podgląd: Karta Pracy</option></select>
+  </div>
+  <div class="row"><button onclick="makePdf()">Pobierz PDF (podgląd)</button><button class="alt" onclick="window.print()">Drukuj</button><button onclick="sbSave()">Zapisz w Supabase</button></div>
+  <div class="row"><button class="alt" onclick="toWorksheet()">Przekaż do Karty Pracy →</button></div>
+  <div id="stat" class="hint">Supabase: łączenie…</div>
+  <div id="msg"></div>
+  <div class="row tabs"><button id="t1" onclick="tab(1)">Zamówienie</button><button id="t2" onclick="tab(2)">Karta Pracy</button><button id="t3" onclick="tab(3)">Słownik</button><button id="t4" onclick="tab(4)">Archiwum</button></div>
+ </div>
+ <div id="p1"></div>
+ <div id="p2" style="display:none"></div>
+ <div id="p3" style="display:none">
+  <h2>Słownik list wyboru</h2>
+  <div class="hint">Jedna pozycja w wierszu, format: <b>nazwa PL | nazwa EN</b>. Zmiany zapisują się po wyjściu z pola.</div>
+  <label>Lista</label><select id="dcat"></select>
+  <textarea id="dtext" style="min-height:320px"></textarea>
+  <div class="row"><button class="alt" onclick="dExport()">Eksport (kopia)</button><button class="alt" onclick="$('dimp').click()">Import JSON</button><button class="x" onclick="dReset()">Domyślny</button></div>
+  <div class="hint">Import przyjmuje eksport z tej zakładki albo bazę z aplikacji Streamlit (listy products, grammages, varnishes itd.) – dopisuje brakujące pozycje.</div>
+  <input type="file" id="dimp" accept=".json" hidden>
+ </div>
+ <div id="p4" style="display:none">
+  <h2>Konto Supabase</h2><div id="auth"></div>
+  <h2>Zapisane zamówienia</h2>
+  <div class="row"><button onclick="newOrder()">Nowe zamówienie</button><button class="alt" onclick="sbList()">Odśwież listę</button></div>
+  <div id="list"></div>
+  <h2>Kopia do pliku</h2>
+  <div class="row"><button class="alt" onclick="fileExport()">Eksport zamówienia (JSON)</button><button class="alt" onclick="$('oimp').click()">Wczytaj z pliku</button></div>
+  <input type="file" id="oimp" accept=".json" hidden>
+ </div>
+</div>
+<div id="preview"><div id="pages"></div></div>
+</div>
+
+<script>
+'use strict';
+const APP_VER='v1.0 · 2026-12-06';
+const $=id=>document.getElementById(id);
+$('appver').textContent=APP_VER;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseInt(String(v??'').replace(/\s/g,''),10);return n>0?n:0};
+const uid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const plDate=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.split('-').reverse().join('.'):(s||'');
+
+/* ===================== SŁOWNIK ===================== */
+const P=s=>s.split(';').map(x=>{const[pl,en]=x.split('|');return{pl,en:en||pl}});
+const GRAM=['-',...Array.from({length:29},(_,i)=>String(120+i*10))].join(';');
+const PRESS=['-',...[0,1,2,3,4].flatMap(a=>[0,1,2,3,4].map(b=>a+'/'+b))].join(';');
+const DICTS={
+ products:['Produkty',P('Booklet bibułek|Rolling paper booklet;Box rolls|Box rolls;Filtry|Filter tips;Display|Display')],
+ other_criteria:['Inne kryteria',P('-;King Size Slim;1 i ¼|1 ¼')],
+ dimensions:['Rozmiar / typ filtra',P('-;Emburn (53x20);BS_Style (49x22);King Size (108x25);1 i ¼ (76 × 43)|1 ¼ (76 × 43);60x18;57x23;Ritual 53x18;54x25;53x20')],
+ filter_colors:['Kolory filtrów',P('Biały|White;Eko|Eco;Czarny|Black;3 kolor|3 colours;Niebieski|Blue;Różowy|Pink;Oliwkowy|Olive;Fioletowy|Purple;Inny|Other')],
+ box_paper_colors:['Kolory papieru w boxie',P('Biały 12,5 gsm|White 12.5 gsm;Biały 14 gsm|White 14 gsm;Unbleached;Hemp;Różowy|Pink;Niebieski|Blue;Zielony|Green;Inny|Other;Sekwencja Pink/Blue/Pink|Pink/Blue/Pink sequence')],
+ print_types:['Rodzaje druku',P('Offset Biały|Offset white;Offset Druk|Offset print;Cyfra Druk|Digital print;Brak|None;Stock_Sklep|Stock / shop')],
+ orders_clients:['Klienci / kanały zamówień',P('Sklep|Shop;SAS BRP')],
+ grammages:['Gramatury',P(GRAM)],
+ print_covers:['Zadruki / okładki',P('Brak zadruku|No print;Dwustronnie – całość (C1, C2, C3, C4)|Both sides – all (C1, C2, C3, C4);Zewnątrz – pełen przód i tył (C1 + C4)|Outside – full front and back (C1 + C4);Wewnątrz – pełen przód i tył (C2 + C3)|Inside – full front and back (C2 + C3);Jednostronnie (C1)|One side (C1);Jednostronnie (C2)|One side (C2);Obustronnie (C1 + C2)|Both sides (C1 + C2)')],
+ color_spaces:['Rozbarwienia',P('CMYK;Pantone;HKS;Multicolor;RAL;NCS;Toyo;DIC;ECG;Hexachrome;LAB;HEX;RGB;C+K+Pantone 203c;Brak|None;Pantone PMS 2132')],
+ press_combinations:['Kombinacje maszynowe',P(PRESS)],
+ varnishes:['Lakiery / folie',P('brak|none;błysk lakier|gloss varnish;mat lakier|matt varnish;soft lakier|soft varnish;błysk folia|gloss film;mat folia|matt film;soft folia|soft film;Folia Anti-Scratch|Anti-scratch film;Hotstamping;UV wybiórczy|Spot UV;UV puchnący|Raised UV;Holo')],
+ foil_options:['Opcje foliowania',P('Nie|No;Tak|Yes;Tak – Zewnątrz + Wewnątrz|Yes – Outside + Inside;Tak – Zewnątrz|Yes – Outside;Tak – Wewnątrz|Yes – Inside;Tak – Awers|Yes – Front;Tak – Rewers|Yes – Back;Tak – Awers + Rewers|Yes – Front + Back')],
+ perforations:['Perforacje',P('Brak|None;1;2;3;4;5;3+1')],
+ yes_no:['Tak / Nie',P('Nie|No;Tak|Yes')],
+ display_prints:['Zadruki Display',P('1/0;2/0;3/0;4/0;Inne|Other')],
+ printers:['Drukarnie (nazwa | e-mail)',[]],
+ priorities:['Priorytety',P('normalny|normal;wysoki|high;pilny|urgent')],
+ statuses:['Statusy dokumentu',P('robocze|draft;do akceptacji|for approval;zatwierdzone|approved')]
+};
+const defDict=()=>Object.fromEntries(Object.entries(DICTS).map(([k,v])=>[k,clone(v[1])]));
+function fixDict(x){const d=defDict();if(x&&typeof x==='object')for(const k in d)if(Array.isArray(x[k]))d[k]=x[k].map(e=>typeof e==='string'?{pl:e,en:e}:{pl:String(e.pl??''),en:String(e.en??e.pl??'')}).filter(e=>e.pl);return d}
+let D;try{D=fixDict(JSON.parse(localStorage.getItem('po_dict')))}catch(e){D=defDict()}
+
+/* ===================== POLA FORMULARZA (wg modułu 9) ===================== */
+/* [klucz, PL, EN, typ, słownik, wartość domyślna] */
+const f=(k,pl,en,type='text',dict='',def='')=>({k,pl,en,type,dict,def});
+const sel=(k,pl,en,dict)=>f(k,pl,en,'sel',dict);
+const printSet=(p,wyk)=>[sel(p+'_gram','Gramatura','Grammage','grammages'),sel(p+(p==='ok'?'_print':'_zadruk'),'Zadruk','Print sides','print_covers'),sel(p+'_rozb','Rozbarwienie','Colour separation','color_spaces'),sel(p+'_druk','Druk','Press combination','press_combinations'),sel(p+'_lakier','Folia / lakier – rodzaj','Film / varnish type','varnishes'),sel(p+(p==='ok'?'_awers':'_front'),p==='ok'?'Foliowanie / lakierowanie awers':'Foliowanie / lakierowanie front','Film / varnish front','foil_options'),sel(p+(p==='ok'?'_rewers':'_tyl'),p==='ok'?'Foliowanie / lakierowanie rewers':'Foliowanie / lakierowanie tył','Film / varnish back','foil_options'),f(p+'_wyk','Numer wykrojnika','Die-cut no.','text','',wyk)];
+const SEC=[
+ {id:'info',pl:'Informacje ogólne',en:'General information',open:1,fields:[f('internal_no','Numer wewnętrzny','Internal no.','text','','KSS Rolling Papers'),f('file_ref','Dotyczy pliku','Artwork file','text','','Set_of_xxx.pdf')]},
+ {id:'mat',pl:'Parametry podstawowe i materiały',en:'Basic parameters & materials',open:1,fields:[sel('product_type','Produkt','Product','products'),f('product_name','Nazwa produktu *','Product name','text','','KSS Rolling Papers'),sel('other_criteria','Inne kryteria','Other criteria','other_criteria'),sel('dimensions','Rozmiar / typ filtra','Filter size / type','dimensions'),sel('filter_color','Kolor filtra','Filter colour','filter_colors'),f('custom_filter_color','Kolor (jeśli „Inny”)','Colour (if “Other”)'),sel('box_paper_color','Kolor papieru w boxie','Box paper colour','box_paper_colors'),sel('print_type','Druk','Print method','print_types'),sel('order_channel','Zamówienie / klient','Order / client','orders_clients')]},
+ {id:'qty',pl:'Ilości zamówienia',en:'Order quantities',open:1,fields:[f('lot_number','Numer partii / LOT','Batch / LOT'),f('qty_net','Ilość netto *','Net quantity','num'),f('qty_buffer','Zapas [szt.]','Quantity incl. spare','num'),f('qty_production','Ilość do produkcji (0 = netto + zapas)','Production quantity','num'),f('qty_shipping','Ilość do wysyłki (0 = netto)','Shipping quantity','num'),f('qty_box','Ilość box','Box quantity','num'),f('qty_cover','Ilość cover','Cover quantity','num'),f('qty_display','Ilość display','Display quantity','num')]},
+ {id:'pack',pl:'Pakowanie i identyfikacja',en:'Packing & identification',fields:[f('qty_display_pieces','Sztuk w display','Pieces per display','num','',50),f('qty_carton','Sztuk w kartonie zbiorczym','Pieces per master case','num','',1200),f('qty_cartons_palette','Kartonów na palecie','Master cases per pallet','num','',10),f('qty_displays_palette','Displayów na palecie','Displays per pallet','num','',240),f('sku','SKU','SKU'),f('ean_product','EAN produktu','Product EAN'),f('ean_display','EAN displaya','Display EAN'),f('ean_mastercase','EAN Master Case','Master case EAN')]},
+ {id:'art',pl:'Projekt dla drukarni',en:'Artwork for the printer',fields:[f('artwork_number','Numer projektu graficznego','Artwork no.'),f('artwork_version','Wersja projektu','Artwork version'),f('artwork_link','Link do pliku źródłowego','Source file link')]},
+ {id:'ok',pl:'Okładka',en:'Cover',fields:printSet('ok','-')},
+ {id:'br',pl:'Box rolls',en:'Box rolls',fields:printSet('br','594')},
+ {id:'bl',pl:'Bletka',en:'Rolling paper',fields:printSet('bl','594')},
+ {id:'af',pl:'Arkusz filtra',en:'Filter sheet',fields:printSet('af','594')},
+ {id:'add',pl:'Dodatkowe informacje',en:'Additional information',fields:[sel('perf_count','Ilość perforacji','Perforations','perforations'),sel('add_perf','Dodatkowa perforacja pozioma','Additional horizontal perforation','yes_no'),f('sheets_count','Ilość listków','Number of leaves','text','','-'),f('pack_display','Ilość pakowana w display','Packed per display','text','','-'),f('pack_carton','Ilość pakowana do kartonu zbiorczego','Packed per master case','text','','-'),sel('carton_print','Nadruk na kartonie zbiorczym','Print on master case','yes_no')]},
+ {id:'dsp',pl:'Display – specyfikacja',en:'Display specification',fields:[sel('dsp_type','Display (rodzaj druku)','Display print method','print_types'),sel('dsp_gram','Gramatura','Grammage','grammages'),sel('dsp_zadruk','Zadruk','Print sides','display_prints'),sel('dsp_rozb','Rozbarwienie','Colour separation','color_spaces'),sel('dsp_lakier','Folia / lakier – rodzaj','Film / varnish type','varnishes'),f('dsp_wyk','Numer wykrojnika','Die-cut no.','text','','578'),sel('dsp_lakierowanie','Foliowanie / lakierowanie','Film / varnish','foil_options')]},
+ {id:'note',pl:'Inne istotne informacje',en:'Other important information',open:1,fields:[f('other_notes','Uwagi do zamówienia','Order notes','area','','Papier powierzony na bletki')]}
+];
+const FIELD={};SEC.forEach(s=>s.fields.forEach(x=>FIELD[x.k]=x));
+const BUFFERS={qty_box:'buff_box',qty_cover:'buff_cover',qty_display:'buff_disp'};
+const VISUALS=[['product','Produkt','Product'],['cover','Cover','Cover'],['display','Display','Display'],['graphic','Załącznik do uwag','Notes attachment']];
+const LEVELS=['Produkt','Display','Master Case'];
+const LEVEL_EN={'Produkt':'Product','Display':'Display','Master Case':'Master case'};
+const EAN_KEY={'Produkt':'ean_product','Display':'ean_display','Master Case':'ean_mastercase'};
+
+/* ===================== STAN ===================== */
+const dictFirst=k=>(D[k]&&D[k][0]||{}).pl||'';
+function newPosition(){const v={},inc={};Object.values(FIELD).forEach(x=>{v[x.k]=x.type==='sel'?dictFirst(x.dict):(x.type==='num'?num(x.def):x.def);inc[x.k]=true});
+ Object.values(BUFFERS).forEach(k=>v[k]=0);
+ return{id:uid(),level:'Produkt',blk:{info:1,mat:1,qty:1,pack:1,art:1,ok:1,br:1,bl:1,af:1,add:1,dsp:1,note:1},v,inc,img:{},file:null}}
+function newState(){const y=new Date().getFullYear(),d=new Date(Date.now()+14*864e5);
+ return{v:1,id:null,lang:'pl',created:today(),hideClient:false,
+  head:{order_number:`ZD/${y}/001`,priority:dictFirst('priorities'),status:dictFirst('statuses'),version:'v1',change_reason:'',delivery_date:d.toISOString().slice(0,10),issued_by:'',approved_by:''},
+  printer:{company:'',name:'',email:'',address:''},buyer:{company:'Emburn Tobacco s.c.',address:'Myśliwska 100, 42-400 Zawiercie, PL',id:'NIP 649-222-19-15 · info@emburn.pl'},
+  positions:[newPosition()],cur:0,tr:{},ws:null,pdfs:{}}}
+function fixState(x){const s=newState();if(!x||!Array.isArray(x.positions)||!x.positions.length)return s;
+ const out={...s,...x,head:{...s.head,...x.head},printer:{...s.printer,...x.printer},buyer:{...s.buyer,...x.buyer},tr:{...x.tr},pdfs:{...x.pdfs}};
+ out.positions=x.positions.map(p=>{const b=newPosition();return{...b,...p,v:{...b.v,...p.v},inc:{...b.inc,...p.inc},blk:{...b.blk,...p.blk},img:{...p.img}}});
+ out.cur=Math.min(num(x.cur),out.positions.length-1);return out}
+let S;try{S=fixState(JSON.parse(localStorage.getItem('po_draft')))}catch(e){S=newState()}
+const FILES={}; /* pliki źródłowe czekające na wysłanie: id pozycji -> File */
+const pos=()=>S.positions[S.cur];
+function saveDraft(){try{localStorage.setItem('po_draft',JSON.stringify(S))}catch(e){stat('Szkic nie mieści się w pamięci przeglądarki – zapisz w Supabase lub do pliku.',1)}}
+
+/* ===================== REGUŁY ===================== */
+function qtys(v){const net=num(v.qty_net),withBuf=net+num(v.qty_buffer);return{net,withBuf,prod:num(v.qty_production)||withBuf,ship:num(v.qty_shipping)||net}}
+function packing(v){const pd=num(v.qty_display_pieces),pc=num(v.qty_carton),cp=num(v.qty_cartons_palette),ship=qtys(v).ship;
+ const up=(a,b)=>b?Math.ceil(a/b):0,mc=up(ship,pc);
+ return{pd,pc,cp,displaysPerCase:pd?pc/pd:0,perPallet:pc*cp,displaysPerPallet:pd?Math.floor(pc/pd)*cp:0,displays:up(ship,pd),cases:mc,pallets:up(mc,cp)}}
+const filterColor=v=>v.filter_color==='Inny'&&String(v.custom_filter_color).trim()?'Inny: '+v.custom_filter_color.trim():v.filter_color;
+function validate(kind){const errors=[],warnings=[],advisory=[];
+ S.positions.forEach((p,i)=>{const v=p.v,at=`Poz. ${i+1}: `,q=qtys(v),k=packing(v),on=key=>p.inc[key];
+  if(!on('product_name')||!String(v.product_name).trim())errors.push(at+'uzupełnij nazwę produktu.');
+  if(on('internal_no')&&!String(v.internal_no).trim())errors.push(at+'uzupełnij numer wewnętrzny.');
+  if(!on('qty_net')||!q.net){if(kind!=='ws'||!num(v.qty_production))errors.push(at+'ilość netto musi być większa od zera.')}
+  if(kind!=='ws'&&(!on('order_channel')||!v.order_channel||v.order_channel==='-'))errors.push(at+'wybierz klienta / kanał zamówienia.');
+  if((v.sku||v.ean_product||v.ean_display||v.ean_mastercase)&&!v[EAN_KEY[p.level]])warnings.push(at+`brakuje EAN dla poziomu „${p.level}”.`);
+  if(k.pd&&k.pc%k.pd)advisory.push(at+`${k.pc} szt. w kartonie nie dzieli się przez ${k.pd} szt. w displayu.`);
+  if(k.pd&&k.cp&&num(v.qty_displays_palette)!==k.displaysPerPallet)advisory.push(at+`displayów na palecie wpisano ${num(v.qty_displays_palette)}, z przeliczenia wynika ${k.displaysPerPallet}.`);
+ });
+ if(!String(S.head.order_number).trim())errors.push('Uzupełnij numer zlecenia.');
+ if(kind!=='ws'){if(!S.head.delivery_date)errors.push('Uzupełnij planowaną datę dostawy.');if(!S.printer.company.trim())advisory.push('Nie wskazano drukarni.')}
+ if(['zatwierdzone','zaakceptowano','approved','accepted'].includes(String(S.head.status).toLowerCase()))errors.push(...warnings.map(w=>'Zatwierdzenie zablokowane – '+w));
+ return{errors,warnings:[...warnings,...advisory.map(a=>'Informacyjnie: '+a)]}}
+function showMsg(errors=[],warnings=[],ok=''){$('msg').innerHTML=errors.map(x=>`<div class="e">${esc(x)}</div>`).join('')+warnings.map(x=>`<div class="w">${esc(x)}</div>`).join('')+(ok?`<div class="s">${esc(ok)}</div>`:'')}
+
+/* ===================== KARTA PRACY ===================== */
+/* [klucz, etykieta, typ] */
+const WS=[['order_channel','Klient'],['product_name','Nazwa towaru lub usługi'],['other_criteria','Inne kryteria'],['display_type','Display'],['lot_number','Numer partii / LOT'],['box_paper_color','Kolor papieru'],['filter_color','Kolor filtrów'],['dimensions','Wymiar'],['qty_net','Ilość zamówienia netto','num'],['qty_buffer','Zapas [szt.]','num'],['qty_production','Ilość do produkcji','num'],['qty_shipping','Ilość do wysyłki','num'],['qty_box','Ilość zamówienia box','num'],['qty_cover','Ilość zamówienia cover','num'],['qty_display','Ilość zamówienia display','num'],['order_notes','Uwagi do zamówienia','area'],['invoice_status','Wystawiony dokument Faktura'],['production_planned','Ilość planowana','num'],['production_made','Ilość wykonana','num'],['production_waste','Odpady','num'],['waste_reason','Przyczyna odpadu']];
+const KEEP=['production_made','production_waste','waste_reason','invoice_status'];
+function derive(p){const v=p.v,q=qtys(v),k=packing(v);
+ const data={order_channel:v.order_channel,product_name:v.product_name,other_criteria:v.other_criteria,display_type:v.dsp_type,lot_number:v.lot_number,box_paper_color:v.box_paper_color,filter_color:filterColor(v),dimensions:v.dimensions,qty_net:q.net,qty_buffer:num(v.qty_buffer),qty_production:q.prod,qty_shipping:q.ship,qty_box:num(v.qty_box)+num(v.buff_box),qty_cover:num(v.qty_cover)+num(v.buff_cover),qty_display:num(v.qty_display)+num(v.buff_disp),order_notes:v.other_notes,production_planned:q.prod};
+ const inc={};WS.forEach(([key])=>inc[key]=true);
+ const map={display_type:'dsp_type',filter_color:'filter_color',order_notes:'other_notes',production_planned:'qty_production'};
+ Object.keys(data).forEach(key=>{const src=map[key]||key;if(src in p.inc)inc[key]=p.inc[src]});
+ return{data,inc,info:{sku:v.sku,level:p.level,ean:v[EAN_KEY[p.level]]||'',packing:`displaye: ${k.displays} · Master Case: ${k.cases} · palety: ${k.pallets}`,project:[v.artwork_number,v.artwork_version].filter(Boolean).join(' / ')}}}
+const fingerprint=d=>JSON.stringify([d.data,d.inc,d.info]);
+function newWsMeta(){return{order_no:S.head.order_number,order_date:plDate(today()),production_order_no:S.head.order_number+'-P',machine:'',operator:'',shift:'I',planned_time:'',realization:true}}
+function toWorksheet(){const {errors,warnings}=validate('ws');if(errors.length){showMsg(errors,warnings);return}
+ const old=S.ws?S.ws.items:[];
+ if(old.some(it=>S.positions.some(p=>p.id===it.pos))&&!confirm('Zaktualizować Kartę Pracy danymi z zamówienia?\nRęczne zmiany danych zamówienia w karcie zostaną nadpisane. Wykonanie, odpady i faktura zostaną zachowane.'))return;
+ if(!S.ws)S.ws={meta:newWsMeta(),items:[]};
+ const items=S.positions.map(p=>{const d=derive(p),prev=old.find(i=>i.pos===p.id);
+  const it={pos:p.id,data:{...d.data,production_made:0,production_waste:0,waste_reason:'',invoice_status:'Brak'},inc:{...d.inc},info:d.info,src:fingerprint(d)};
+  if(prev){KEEP.forEach(k=>it.data[k]=prev.data[k]);KEEP.forEach(k=>it.inc[k]=prev.inc[k]!==false)}
+  return it});
+ S.ws.items=[...items,...old.filter(i=>!S.positions.some(p=>p.id===i.pos))];
+ saveDraft();tab(2);showMsg([],warnings,`Przekazano do Karty Pracy: ${items.length} poz.`)}
+const wsStale=()=>S.ws?S.ws.items.filter(it=>{const p=S.positions.find(x=>x.id===it.pos);return p&&fingerprint(derive(p))!==it.src}).length+S.positions.filter(p=>!S.ws.items.some(i=>i.pos===p.id)).length:0;
+const totals=()=>S.ws.items.reduce((a,i)=>({planned:a.planned+num(i.data.production_planned),made:a.made+num(i.data.production_made),waste:a.waste+num(i.data.production_waste)}),{planned:0,made:0,waste:0});
+
+/* ===================== FORMULARZ ===================== */
+const attr=o=>Object.entries(o).map(([k,v])=>`data-${k}="${esc(v)}"`).join(' ');
+function control(type,value,data,options){
+ if(type==='sel'){const list=options.slice();if(value!==''&&!list.some(o=>o[0]===value))list.unshift([value,value]);
+  return `<select ${data}>${list.map(([v,t])=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(t)}</option>`).join('')}</select>`}
+ if(type==='area')return `<textarea ${data}>${esc(value)}</textarea>`;
+ return `<input type="${type==='num'?'number':type==='date'?'date':'text'}" ${type==='num'?'min="0"':''} ${data} value="${esc(value)}">`}
+const dictOpts=k=>D[k].map(e=>[e.pl,e.en!==e.pl?`${e.pl} / ${e.en}`:e.pl]);
+const lab=(text,html)=>`<div><label>${esc(text)}</label>${html}</div>`;
+const openState={};
+const det=(id,title,body,open)=>`<details data-det="${id}" ${(openState[id]??open)?'open':''}><summary>${esc(title)}</summary>${body}</details>`;
+function buildForm(){const p=pos(),h=S.head;
+ const obj=(o,k,t='text',opts=[])=>control(t,S[o][k],attr({o,k}),opts);
+ let out=det('head','Nagłówek zlecenia',`<div class="g2">${lab('Numer zlecenia *',obj('head','order_number'))}${lab('Planowana data dostawy *',obj('head','delivery_date','date'))}${lab('Priorytet',obj('head','priority','sel',dictOpts('priorities')))}${lab('Status dokumentu',obj('head','status','sel',dictOpts('statuses')))}${lab('Wersja dokumentu',obj('head','version'))}${lab('Powód zmiany',obj('head','change_reason'))}${lab('Wystawił',obj('head','issued_by'))}${lab('Zatwierdził',obj('head','approved_by'))}</div>`,1);
+ out+=det('printer','Drukarnia i zamawiający',
+  (D.printers.length?`<label>Drukarnia ze słownika</label><select data-pick="1"><option value="">— wybierz —</option>${D.printers.map((e,i)=>`<option value="${i}">${esc(e.pl)}</option>`).join('')}</select>`:'')+
+  `<div class="g2">${lab('Drukarnia – firma',obj('printer','company'))}${lab('Osoba kontaktowa',obj('printer','name'))}${lab('E-mail',obj('printer','email'))}${lab('Adres',obj('printer','address'))}</div>${lab('Zamawiający',obj('buyer','company'))}${lab('Adres zamawiającego',obj('buyer','address'))}${lab('NIP / kontakt',obj('buyer','id'))}<label class="ck"><input type="checkbox" data-hide="1" ${S.hideClient?'checked':''}>Ukryj klienta w kopii dla drukarni</label>`,1);
+ out+=`<h2>Pozycje zamówienia</h2><div class="row">${S.positions.map((x,i)=>`<button class="${i===S.cur?'alt':'soft'}" onclick="selPos(${i})">${i+1}. ${esc(x.v.product_name||'(bez nazwy)')}</button>`).join('')}</div>
+  <div class="row"><button onclick="addPos()">+ Nowa pozycja</button><button class="soft" onclick="dupPos()">Duplikuj</button><button class="x" onclick="delPos()">Usuń pozycję</button></div>
+  <label>Poziom pozycji (decyduje o EAN w Karcie Pracy)</label>${control('sel',p.level,'data-level="1"',LEVELS.map(x=>[x,x]))}
+  <div class="hint">Checkbox przy polu = pole trafia do dokumentu. Checkbox „Uwzględnij sekcję” wyłącza całą sekcję z zamówienia.</div>`;
+ SEC.forEach(s=>{let body=`<label class="ck"><input type="checkbox" data-blk="${s.id}" ${p.blk[s.id]?'checked':''}><b>Uwzględnij sekcję</b></label>`;
+  body+=s.fields.map(x=>{let c=control(x.type,p.v[x.k],attr({f:x.k}),x.type==='sel'?dictOpts(x.dict):[]);
+   if(BUFFERS[x.k])c=`<div class="g2">${c}<div><span class="hint">zapas</span>${control('num',p.v[BUFFERS[x.k]],attr({f:BUFFERS[x.k]}),[])}</div></div>`;
+   return `<label class="ck"><input type="checkbox" data-inc="${x.k}" ${p.inc[x.k]?'checked':''}>${esc(x.pl)}</label>${c}`}).join('');
+  if(s.id==='art')body+=`<label>Plik źródłowy projektu (pdf, ai, eps, psd, cdr, zip, jpg, png)</label><input type="file" data-src="1" accept=".pdf,.ai,.eps,.psd,.cdr,.zip,.jpg,.jpeg,.png">${p.file?`<div class="hint">${esc(p.file.name)} · ${(p.file.size/1048576).toFixed(2)} MB · SHA-256 ${esc((p.file.sha256||'').slice(0,16))}… · starsze wersje: ${(p.file.versions||[]).length}${p.file.path?'':FILES[p.id]?' · plik zostanie wysłany przy „Zapisz w Supabase”':' · <b class="err">plik niezapisany – wgraj go ponownie</b>'}</div>`:''}`;
+  out+=det(s.id,s.pl,body,s.open)});
+ out+=det('img','Grafiki i podglądy',VISUALS.map(([k,pl])=>`<label>${pl}</label><input type="file" accept="image/*" data-img="${k}">${p.img[k]?`<div class="row" style="align-items:center"><img src="${esc(p.img[k])}" style="height:44px;flex:none"><button class="x" style="flex:none" onclick="delImg('${k}')">Usuń</button></div>`:''}`).join(''));
+ if(S.lang!=='pl'){const rows=trRows();out+=det('tr','Ręczne tłumaczenia EN',rows.length?rows.map(t=>`<label>${esc(t)}</label><input type="text" data-tr="${esc(t)}" value="${esc(S.tr[t]||'')}">`).join(''):'<div class="hint">Brak tekstów do tłumaczenia.</div>',1)}
+ $('p1').innerHTML=out}
+/* teksty bez odpowiednika EN w słowniku */
+function trRows(){const set=new Set(),known=new Set(Object.values(D).flat().filter(e=>e.en!==e.pl).map(e=>e.pl));
+ const add=t=>{t=String(t??'').trim();if(/[A-Za-zĄ-ż]{3}/.test(t)&&!known.has(t))set.add(t)};
+ if(S.head.change_reason)add(S.head.change_reason);
+ S.positions.forEach(p=>['other_notes','other_criteria','custom_filter_color','sheets_count','pack_display','pack_carton','product_type'].forEach(k=>{if(p.inc[k])add(p.v[k])}));
+ return[...set]}
+
+function buildWs(){const box=$('p2');
+ if(!S.ws){box.innerHTML='<div class="card"><div class="hint">Karta Pracy jest pusta. Wypełnij zamówienie i użyj przycisku „Przekaż do Karty Pracy”.</div></div>';return}
+ const m=S.ws.meta,mi=(k,l,t='text',o=[])=>lab(l,control(t,m[k],attr({wm:k}),o)),stale=wsStale(),t=totals();
+ box.innerHTML=(stale?`<div class="card" style="border-color:#c58a00"><div class="hint">Zamówienie różni się od Karty Pracy (${stale} poz.). Kliknij „Przekaż do Karty Pracy”, aby zaktualizować.</div></div>`:'')+
+  `<h2>Nagłówek karty</h2><div class="g2">${mi('order_no','Nr zlecenia / Karty Pracy')}${mi('order_date','Data sporządzenia')}${mi('production_order_no','Nr zlecenia produkcyjnego')}${mi('machine','Stanowisko / maszyna')}${mi('operator','Operator')}${mi('shift','Zmiana','sel',['I','II','III','nocna','inna'].map(x=>[x,x]))}${mi('planned_time','Czas planowany [h]')}</div>
+  <label class="ck"><input type="checkbox" data-real="1" ${m.realization?'checked':''}>Uwzględnij realizację produkcji w PDF</label>
+  <div class="card"><div class="hint" id="tot">Razem – planowane: <b>${t.planned}</b> · wykonane: <b>${t.made}</b> · odpady: <b>${t.waste}</b></div></div>
+  <h2>Pozycje</h2>`+S.ws.items.map((it,i)=>det('ws'+it.pos,`Poz. ${i+1}: ${it.data.order_channel||'-'} | ${it.data.product_name||'-'}`,
+   `<div class="hint">Poziom: ${esc(it.info.level)} · SKU: ${esc(it.info.sku||'brak')} · EAN: ${esc(it.info.ean||'brak')}<br>Wysyłka: ${esc(it.info.packing)}</div>`+
+   WS.map(([k,l,t])=>`<label class="ck"><input type="checkbox" data-wi="${i}" data-k="${k}" ${it.inc[k]!==false?'checked':''}>${l}</label>${control(t||'text',it.data[k],attr({wv:i,k}),[])}`).join('')+
+   `<button class="x" style="margin-top:10px" onclick="wsDel(${i})">Usuń tę pozycję z Karty Pracy</button>`,S.ws.items.length===1)).join('')+
+  `<div class="row" style="margin-top:10px"><button class="x" onclick="wsClear()">Wyczyść Kartę Pracy</button></div>`}
+
+let rtm;const later=()=>{clearTimeout(rtm);rtm=setTimeout(()=>{saveDraft();render()},200)};
+function onForm(e){const t=e.target,d=t.dataset,p=pos(),change=e.type==='change';
+ if(t.type==='file'){if(change&&t.files[0]){if(d.img)loadImg(t.files[0],d.img,p);if(d.src)loadSource(t.files[0],p)}return}
+ if(t.type==='checkbox'||d.pick!==undefined||d.level!==undefined){if(!change)return}
+ if(d.pick!==undefined){const x=D.printers[+t.value];if(x){S.printer.company=x.pl;S.printer.email=x.en!==x.pl?x.en:'';buildForm()}}
+ else if(d.level!==undefined)p.level=t.value;
+ else if(d.hide)S.hideClient=t.checked;
+ else if(d.blk)p.blk[d.blk]=t.checked;
+ else if(d.inc)p.inc[d.inc]=t.checked;
+ else if(d.o){S[d.o][d.k]=t.value;if(d.k==='version'&&change){const v=t.value.trim()||'v1';S.head.version=/^v/i.test(v)?v:'v'+v;t.value=S.head.version}}
+ else if(d.f)p.v[d.f]=t.type==='number'?num(t.value):t.value;
+ else if(d.tr!==undefined)S.tr[d.tr]=t.value;
+ else return;
+ if(change&&d.f==='product_name')buildForm();
+ later()}
+$('p1').addEventListener('input',onForm);$('p1').addEventListener('change',onForm);
+function onWs(e){const t=e.target,d=t.dataset;if(!S.ws)return;
+ if(d.wm)S.ws.meta[d.wm]=t.value;else if(d.real)S.ws.meta.realization=t.checked;
+ else if(d.wi!==undefined)S.ws.items[+d.wi].inc[d.k]=t.checked;
+ else if(d.wv!==undefined){S.ws.items[+d.wv].data[d.k]=t.type==='number'?num(t.value):t.value;const x=totals();$('tot').innerHTML=`Razem – planowane: <b>${x.planned}</b> · wykonane: <b>${x.made}</b> · odpady: <b>${x.waste}</b>`}
+ later()}
+$('p2').addEventListener('input',onWs);$('p2').addEventListener('change',onWs);
+document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.det)openState[e.target.dataset.det]=e.target.open},true);
+
+function refresh(){saveDraft();buildForm();buildWs();render()}
+function selPos(i){S.cur=i;refresh()}
+function addPos(){S.positions.push(newPosition());selPos(S.positions.length-1)}
+function dupPos(){const c=clone(pos());c.id=uid();if(c.file&&!c.file.path)c.file=null;S.positions.push(c);selPos(S.positions.length-1)}
+function delPos(){if(S.positions.length===1)return alert('Zamówienie musi mieć co najmniej jedną pozycję.');if(!confirm('Usunąć tę pozycję z zamówienia?'))return;delete FILES[pos().id];S.positions.splice(S.cur,1);selPos(Math.max(0,S.cur-1))}
+function wsDel(i){S.ws.items.splice(i,1);if(!S.ws.items.length)S.ws=null;refresh()}
+function wsClear(){if(confirm('Wyczyścić całą Kartę Pracy?')){S.ws=null;refresh()}}
+function delImg(k){delete pos().img[k];refresh()}
+function loadImg(file,key,p){const url=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);p.img[key]=c.toDataURL('image/jpeg',.88);URL.revokeObjectURL(url);refresh()};
+ im.onerror=()=>alert('Nie udało się odczytać obrazu.');im.src=url}
+async function loadSource(file,p){let sha='';try{const h=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());sha=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){}
+ const old=p.file;if(old&&sha&&old.sha256===sha){FILES[p.id]=file;return}
+ const versions=old?[...(old.versions||[]),{...old,versions:undefined}]:[];
+ p.file={name:file.name,size:file.size,sha256:sha,uploaded_at:new Date().toISOString().slice(0,19).replace('T',' '),uploaded_by:(user&&user.email)||S.head.issued_by||'',path:'',versions};
+ FILES[p.id]=file;refresh()}
+
+/* ===================== MODEL DOKUMENTU (wspólny dla podglądu i PDF) ===================== */
+const dictEn=(dict,val)=>{const e=(D[dict]||[]).find(x=>x.pl===val);return e?e.en:''};
+const B=(pl,en)=>S.lang==='pl'?pl:S.lang==='en'?en:(pl===en?pl:`${pl} / ${en}`);
+function val(x,raw){const pl=String(raw??'');let en=S.tr[pl.trim()]||(x&&x.dict?dictEn(x.dict,pl):'');
+ if(!en&&pl.startsWith('Inny: '))en='Other: '+(S.tr[pl.slice(6)]||pl.slice(6));return B(pl,en||pl)}
+const has=x=>String(x??'').trim()!=='';
+function orderDoc(kind){const out=[],internal=kind==='internal',h=S.head,L=(pl,en)=>B(pl,en);
+ const title=L('ZAMÓWIENIE DLA DRUKARNI','ORDER FOR PRINTER');
+ out.push({t:'title',text:title,sub:`${L('Nr','No.')} ${h.order_number} · ${h.version} · ${L('data','date')}: ${plDate(S.created)} · ${L('dostawa do','delivery by')}: ${plDate(h.delivery_date)||'—'}`});
+ const party=(t,rows)=>({title:t,rows:rows.filter(r=>has(r[1]))});
+ out.push({t:'tables',items:[party(L('Drukarnia','Printer'),[[L('Firma','Company'),S.printer.company],[L('Kontakt','Contact'),S.printer.name],['E-mail',S.printer.email],[L('Adres','Address'),S.printer.address]]),party(L('Zamawiający','Buyer'),[[L('Firma','Company'),S.buyer.company],[L('Adres','Address'),S.buyer.address],[L('NIP / kontakt','VAT ID / contact'),S.buyer.id]])]});
+ if(internal)out.push({t:'tables',items:[{title:L('Nagłówek zlecenia','Order header'),rows:[[L('Numer zlecenia','Order no.'),h.order_number],[L('Priorytet','Priority'),val({dict:'priorities'},h.priority)],[L('Status dokumentu','Document status'),val({dict:'statuses'},h.status)],[L('Wersja','Version'),h.version],[L('Powód zmiany','Reason for change'),val(null,h.change_reason)]].filter(r=>has(r[1]))}]});
+ S.positions.forEach((p,i)=>{const v=p.v,q=qtys(v),k=packing(v);
+  if(i)out.push({t:'break'});
+  out.push({t:'h',text:`${L('Pozycja','Item')} ${i+1}: ${p.inc.product_name?v.product_name:''}`});
+  const tables=[];
+  SEC.forEach(s=>{if(!p.blk[s.id]||s.id==='note')return;
+   const rows=[];s.fields.forEach(x=>{const key=x.k;if(!p.inc[key]||key==='custom_filter_color')return;
+    if(!internal&&S.hideClient&&key==='order_channel')return;
+    let raw=v[key];
+    if(key==='filter_color')raw=filterColor(v);
+    if(key==='qty_buffer')raw=q.withBuf;
+    if(key==='qty_production')raw=q.prod;
+    if(key==='qty_shipping')raw=q.ship;
+    if(BUFFERS[key])raw=num(v[key])+num(v[BUFFERS[key]]);
+    if(x.type==='num'&&!num(raw))return;
+    if(!has(raw)||raw==='-')return;
+    rows.push([L(x.pl.replace(' *','').replace(/ \(0 = .*\)/,'').replace('Zapas [szt.]','Ilość z zapasem'),x.en),x.type==='num'?String(num(raw)):val(x,raw)])});
+   if(s.id==='pack'){if(p.inc.qty_carton&&p.inc.qty_cartons_palette&&k.perPallet)rows.push([L('Produktów na palecie','Pieces per pallet'),String(k.perPallet)]);
+    if(k.pallets&&p.inc.qty_shipping)rows.push([L('Wysyłka: display / karton / paleta','Shipment: displays / cases / pallets'),`${k.displays} / ${k.cases} / ${k.pallets}`])}
+   if(s.id==='art'&&p.file){rows.push([L('Załącznik projektu','Artwork attachment'),p.file.name],[L('Rozmiar','Size'),(p.file.size/1048576).toFixed(2)+' MB']);if(p.file.sha256)rows.push(['SHA-256',p.file.sha256]);if(internal)rows.push([L('Wgrano','Uploaded'),[p.file.uploaded_at,p.file.uploaded_by].filter(Boolean).join(' · ')])}
+   if(rows.length)tables.push({title:L(s.pl,s.en),rows})});
+  if(tables.length)out.push({t:'tables',items:tables});
+  const imgs=VISUALS.filter(([key])=>key!=='graphic'&&p.img[key]).map(([key,pl,en])=>({label:L(pl,en),src:p.img[key]}));
+  if(imgs.length)out.push({t:'h',text:L('Podglądy','Previews')},{t:'images',items:imgs});
+  if(p.blk.note){const note=p.inc.other_notes&&has(v.other_notes);
+   if(note||p.img.graphic)out.push({t:'h',text:L('Inne istotne informacje','Other important information')});
+   if(note)out.push({t:'text',text:S.lang==='both'&&S.tr[v.other_notes.trim()]?v.other_notes+'\n'+S.tr[v.other_notes.trim()]:S.lang==='en'?val(null,v.other_notes):v.other_notes});
+   if(p.img.graphic)out.push({t:'images',items:[{label:L('Załącznik graficzny','Graphic attachment'),src:p.img.graphic}]})}
+ });
+ out.push({t:'sign',items:[`${L('Wystawił','Issued by')}: ${h.issued_by}`,`${L('Zatwierdził','Approved by')}: ${h.approved_by}`,L('Potwierdzenie drukarni','Printer confirmation')]});
+ return{title,blocks:out,footer:L('DOKUMENT POUFNY','CONFIDENTIAL DOCUMENT'),page:L('STRONA','PAGE')}}
+function wsDoc(){const title='KARTA PRACY',out=[];
+ if(!S.ws)return{title,blocks:[{t:'title',text:title,sub:'Brak danych – przekaż zamówienie do Karty Pracy.'}],footer:'DOKUMENT WEWNĘTRZNY',page:'STRONA'};
+ const m=S.ws.meta,t=totals(),rows=a=>a.filter(r=>has(r[1]));
+ out.push({t:'title',text:'Karta Pracy – zestawienie produkcyjne',sub:`Zamówienie ${S.head.order_number} · ${S.head.version} · priorytet: ${S.head.priority} · dostawa: ${plDate(S.head.delivery_date)||'—'}`});
+ out.push({t:'tables',items:[{title:'Zlecenie',rows:rows([['Nr zlecenia / karty',m.order_no],['Data sporządzenia',m.order_date],['Nr zlecenia produkcyjnego',m.production_order_no]])},{title:'Produkcja',rows:rows([['Stanowisko / maszyna',m.machine],['Operator',m.operator],['Zmiana',m.shift],['Czas planowany [h]',m.planned_time]])}]});
+ S.ws.items.forEach((it,i)=>{const d=it.data,pick=keys=>keys.filter(k=>it.inc[k]!==false&&has(d[k])&&d[k]!=='-'&&d[k]!==0).map(k=>[WS.find(w=>w[0]===k)[1],String(d[k])]);
+  out.push({t:'h',text:`Poz. ${i+1}: ${it.inc.product_name!==false?d.product_name:''}`});
+  const a=pick(['order_channel','other_criteria','display_type','lot_number','box_paper_color','filter_color','dimensions']);
+  if(it.info.sku)a.push(['SKU',it.info.sku]);if(it.info.ean)a.push([`EAN (${it.info.level})`,it.info.ean]);if(it.info.project)a.push(['Projekt / wersja',it.info.project]);
+  const b=pick(['qty_net','qty_buffer','qty_production','qty_shipping','qty_box','qty_cover','qty_display','invoice_status']);b.push(['Wysyłka',it.info.packing]);
+  out.push({t:'tables',items:[{title:'Produkt i materiały',rows:a},{title:'Ilości',rows:b}]});
+  const notes=pick(['order_notes']);if(notes.length)out.push({t:'text',text:'Uwagi: '+d.order_notes});
+  if(m.realization){const cols=[['production_planned','Planowana'],['production_made','Wykonana'],['production_waste','Odpady'],['waste_reason','Przyczyna odpadu']].filter(c=>it.inc[c[0]]!==false);
+   if(cols.length)out.push({t:'grid',head:cols.map(c=>c[1]),rows:[cols.map(c=>d[c[0]]===0||d[c[0]]===''?' \n ':String(d[c[0]]))]})}
+ });
+ if(m.realization)out.push({t:'h',text:'Podsumowanie'},{t:'grid',head:['Razem planowane','Razem wykonane','Razem odpady'],rows:[[String(t.planned),t.made?String(t.made):' ',t.waste?String(t.waste):' ']]});
+ out.push({t:'sign',items:['Sporządził: '+S.head.issued_by,'Operator: '+m.operator,'Kontrola jakości']});
+ return{title,blocks:out,footer:'DOKUMENT WEWNĘTRZNY',page:'STRONA'}}
+const currentDoc=(view=$('view').value)=>view==='ws'?wsDoc():orderDoc(view);
+const pairs=a=>{const r=[];for(let i=0;i<a.length;i+=2)r.push(a.slice(i,i+2));return r};
+
+/* ===================== PODGLĄD HTML ===================== */
+const tableHtml=x=>`<table><colgroup><col style="width:44%"><col></colgroup><tr><th colspan="2">${esc(x.title)}</th></tr>${x.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`;
+function htmlUnits(b){
+ if(b.t==='title')return[`<div class="title">${esc(b.text)}</div><div class="sub">${esc(b.sub)}</div>`];
+ if(b.t==='h')return[`<h3>${esc(b.text)}</h3>`];
+ if(b.t==='tables')return pairs(b.items).map(r=>`<div class="pair">${r.map(tableHtml).join('')}</div>`);
+ if(b.t==='images')return[`<div class="imgs">${b.items.map(x=>`<figure><img src="${esc(x.src)}"><figcaption>${esc(x.label)}</figcaption></figure>`).join('')}</div>`];
+ if(b.t==='text')return[`<p class="note">${esc(b.text)}</p>`];
+ if(b.t==='grid')return[`<table style="margin-bottom:3mm"><tr>${b.head.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${b.rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`];
+ if(b.t==='sign')return[`<div class="sign">${b.items.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`];
+ return[]}
+function render(){
+ S.lang=$('lang').value;
+ const doc=currentDoc(),box=$('pages');box.style.transform='none';box.innerHTML='';
+ let body;const newPage=()=>{const pg=document.createElement('div');pg.className='page';pg.innerHTML=`<div class="top"><b>EMBURN</b><span>${esc(doc.title)}</span></div><div class="body"></div>`;box.appendChild(pg);body=pg.querySelector('.body')};
+ newPage();let heading=null;
+ doc.blocks.forEach(b=>{if(b.t==='break'){newPage();heading=null;return}htmlUnits(b).forEach(html=>{const el=document.createElement('div');el.className='blk';el.innerHTML=html;body.appendChild(el);
+  const img=el.querySelector('img');
+  if(body.scrollHeight>body.clientHeight+1&&body.children.length>1){const carry=heading&&heading.parentNode===body?heading:null;newPage();if(carry)body.appendChild(carry);body.appendChild(el)}
+  heading=b.t==='h'?el:null})});
+ const n=box.children.length;[...box.children].forEach((pg,i)=>pg.insertAdjacentHTML('beforeend',`<div class="foot"><span>Production Management System - Emburn</span><span>${esc(doc.footer)} • ${esc(doc.page)} ${i+1} / ${n}</span></div>`));
+ fit()}
+function fit(){const w=$('preview').clientWidth-32,pw=210*96/25.4,s=Math.min(1.4,Math.max(.3,w/pw));
+ $('pages').style.transform=`scale(${s})`;$('pages').style.height=($('pages').children.length*(296.5*96/25.4+16)*s)+'px'}
+new ResizeObserver(fit).observe($('preview'));
+
+/* ===================== PDF z tekstem (pdfMake) ===================== */
+const navy='#1f3f6e',blue='#2f6db5',band='#e3edf7',txt='#5b6b82',line='#c9d6e6';
+function pdfDefinition(doc){
+ const lay={hLineColor:()=>line,vLineColor:()=>line,hLineWidth:()=>.5,vLineWidth:()=>0,paddingLeft:()=>4,paddingRight:()=>4,paddingTop:()=>2.5,paddingBottom:()=>2.5};
+ const box={...lay,vLineWidth:()=>.5};
+ const head=(t,span)=>[{text:String(t).toUpperCase(),colSpan:span,color:'#fff',fillColor:navy,bold:true,fontSize:6},...Array.from({length:span-1},()=>({}))];
+ const tbl=x=>({width:253.5,table:{headerRows:1,widths:[100,'*'],body:[head(x.title,2),...x.rows.map(r=>[{text:String(r[0]),color:navy},{text:softWrap(r[1])}])]},layout:{...lay,fillColor:i=>i>0&&i%2===0?'#f5f8fc':null}});
+ const units=b=>{
+  if(b.t==='title')return[{stack:[{text:b.text.toUpperCase(),fontSize:15,bold:true,color:navy},{text:b.sub,fontSize:8,margin:[0,3,0,8]}]}];
+  if(b.t==='h')return[{margin:[0,6,0,5],table:{widths:['*'],body:[[{text:b.text.toUpperCase(),bold:true,fontSize:8,color:navy,fillColor:band}]]},layout:{hLineWidth:()=>0,vLineWidth:i=>i===0?2:0,vLineColor:()=>blue}}];
+  if(b.t==='tables')return pairs(b.items).map(r=>({columns:r.map(tbl),columnGap:8,margin:[0,0,0,7]}));
+  if(b.t==='images'){const w=(515-8*(b.items.length-1))/b.items.length;return[{columns:b.items.map(x=>({width:w,stack:[{image:x.src,fit:[w,150],alignment:'center'},{text:x.label,alignment:'center',fontSize:6.5,margin:[0,2,0,0]}]})),columnGap:8,margin:[0,0,0,7],unbreakable:true}]}
+  if(b.t==='text')return[{text:b.text,margin:[0,0,0,7]}];
+  if(b.t==='grid')return[{table:{widths:b.head.map(()=>'*'),body:[b.head.map(x=>({text:x.toUpperCase(),color:'#fff',fillColor:navy,fontSize:6,bold:true})),...b.rows.map(r=>r.map(x=>({text:x})))]},layout:box,margin:[0,0,0,7],unbreakable:true}];
+  if(b.t==='sign')return[{columns:b.items.map(x=>({width:'*',stack:[{canvas:[{type:'line',x1:0,y1:0,x2:155,y2:0,lineWidth:.7,lineColor:navy}]},{text:x,margin:[0,3,0,0]}]})),columnGap:20,margin:[0,34,0,0],unbreakable:true}];
+  return[]};
+ const content=[];let heading=null,brk=false;
+ const add=u=>{content.push(brk?{stack:[u],pageBreak:'before'}:u);brk=false};
+ doc.blocks.forEach(b=>{if(b.t==='break'){brk=true;return}units(b).forEach(u=>{
+  if(b.t==='h'){if(heading)add(heading);heading=u;return}
+  /* nagłówek zawsze razem z pierwszym elementem sekcji */
+  if(heading){const rows=b.t==='tables'?Math.max(...b.items.slice(0,2).map(t=>t.rows.length)):0;add(rows<=28?{stack:[heading,u],unbreakable:true}:{stack:[heading,u]});heading=null}else add(u)})});
+ if(heading)add(heading);
+ return{pageSize:'A4',pageMargins:[40,50,40,46],defaultStyle:{font:'Roboto',fontSize:7,color:txt},info:{title:doc.title,author:'Emburn'},
+  header:()=>({margin:[40,26,40,0],columns:[{text:'EMBURN',bold:true,characterSpacing:1.5,color:navy,fontSize:6.5},{text:doc.title,alignment:'right',color:navy,fontSize:6.5}]}),
+  footer:(c,t)=>({margin:[40,8,40,0],stack:[{canvas:[{type:'line',x1:0,y1:0,x2:515,y2:0,lineWidth:.5,lineColor:line}]},{margin:[0,4,0,0],fontSize:6,columns:[{text:'Production Management System - Emburn'},{text:`${doc.footer} • ${doc.page} ${c} / ${t}`,alignment:'right'}]}]}),
+  content}}
+/* łamanie długich ciągów bez spacji (linki, SHA-256), żeby nie rozpychały tabel */
+const softWrap=s=>String(s??'').replace(/\S{40,}/g,w=>w.match(/.{1,36}/g).join('\n'));
+const fileBase=view=>((view==='ws'?'Karta_Pracy_'+(S.ws?S.ws.meta.order_no:''):'Zamowienie_'+(view==='internal'?'wewnetrzne_':'drukarnia_')+S.head.order_number+'_'+S.head.version)).replace(/[^A-Za-z0-9._-]+/g,'_')+(view==='ws'?'':'_'+S.lang.toUpperCase())+'.pdf';
+function check(view){if(view==='ws'&&!S.ws){showMsg(['Karta Pracy jest pusta.']);return false}
+ const r=view==='ws'?{errors:[],warnings:[]}:validate('order');showMsg(r.errors,r.warnings);return!r.errors.length}
+const needPdf=()=>{if(typeof pdfMake==='undefined')throw new Error('Biblioteka pdfMake nie załadowała się – sprawdź internet i odśwież stronę.')};
+function makePdf(){const view=$('view').value;S.lang=$('lang').value;if(!check(view))return;
+ try{needPdf();pdfMake.createPdf(pdfDefinition(currentDoc(view))).download(fileBase(view))}catch(e){showMsg(['PDF: '+e.message])}}
+const pdfBlob=view=>new Promise((res,rej)=>{try{needPdf();pdfMake.createPdf(pdfDefinition(currentDoc(view))).getBlob(res)}catch(e){rej(e)}});
+
+/* ===================== ZAKŁADKI I SŁOWNIK ===================== */
+function tab(n){[1,2,3,4].forEach(i=>{$('p'+i).style.display=i===n?'':'none';$('t'+i).className=i===n?'on':''});
+ if(n===1){if($('view').value==='ws')$('view').value='printer';buildForm();render()}
+ if(n===2){$('view').value='ws';buildWs();render()}
+ if(n===3)dictUI();
+ if(n===4){renderAuth();sbList()}}
+$('lang').onchange=()=>{S.lang=$('lang').value;saveDraft();buildForm();render()};
+$('view').onchange=render;
+$('dcat').innerHTML=Object.entries(DICTS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+function dictUI(){$('dtext').value=D[$('dcat').value].map(e=>e.en!==e.pl?`${e.pl} | ${e.en}`:e.pl).join('\n')}
+$('dcat').onchange=dictUI;
+$('dtext').onchange=()=>{D[$('dcat').value]=$('dtext').value.split('\n').map(l=>{const[a,...b]=l.split('|'),pl=a.trim();return{pl,en:b.join('|').trim()||pl}}).filter(e=>e.pl);dictSave()};
+function dictSave(){try{localStorage.setItem('po_dict',JSON.stringify(D))}catch(e){}buildForm();render();sbDictLater()}
+function download(name,obj){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const readJson=(input,fn)=>input.addEventListener('change',()=>{const file=input.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{fn(JSON.parse(r.result))}catch(e){alert('Błędny plik: '+e.message)}input.value=''};r.readAsText(file)});
+const dExport=()=>download('slownik_zamowien.json',D);
+readJson($('dimp'),x=>{let added=0;for(const k in D){if(!Array.isArray(x[k]))continue;x[k].forEach(e=>{const pl=String(typeof e==='string'?e:e.pl??'').trim();if(pl&&!D[k].some(y=>y.pl===pl)){D[k].push({pl,en:String(typeof e==='string'?pl:e.en||pl)});added++}})}dictSave();dictUI();alert('Dopisano pozycji: '+added)});
+function dReset(){if(!confirm('Przywrócić domyślny słownik? Własne pozycje zostaną usunięte.'))return;D=defDict();dictSave();dictUI()}
+const fileExport=()=>download(fileBase('printer').replace(/\.pdf$/,'.json'),S);
+function open_(state){S=fixState(state);Object.keys(FILES).forEach(k=>delete FILES[k]);$('lang').value=S.lang;showMsg();refresh();tab(1)}
+readJson($('oimp'),x=>{if(!Array.isArray(x.positions))throw new Error('To nie jest eksport zamówienia.');open_({...x,id:null,pdfs:{}})});
+function newOrder(){if(confirm('Rozpocząć nowe zamówienie? Niezapisane zmiany zostaną utracone.'))open_(newState())}
+
+/* ===================== Supabase (Auth + RLS po owner_id; osobne tabele niż TDS) ===================== */
+const SB_URL='https://hjadatjvyrjexgmicggi.supabase.co',SB_KEY='sb_publishable_mZw_I5bNx_xuJb3jnX71eQ_iQdB8qCo';
+const T_STATE='print_state',T_DOC='print_orders',BUCKET='print-files';
+let sb=null,user=null,ready=false,dtm;
+function stat(m,err){const e=$('stat');e.textContent=m;e.className='hint'+(err?' err':'')}
+const bk=()=>sb.storage.from(BUCKET);
+async function sbStart(){
+ try{if(typeof supabase==='undefined')throw new Error('biblioteka nie załadowała się (praca lokalna)');
+  sb=supabase.createClient(SB_URL,SB_KEY);const{data,error}=await sb.auth.getSession();if(error)throw error;
+  if(data.session)user=data.session.user;else{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;user=r.data.user}
+  ready=true;stat('Supabase: połączono');renderAuth();await sbLoadDict()}
+ catch(e){stat('Supabase: '+e.message,1)}}
+async function sbLoadDict(){try{const{data,error}=await sb.from(T_STATE).select('doc').eq('owner_id',user.id).maybeSingle();if(error)throw error;
+  if(data&&data.doc){D=fixDict(data.doc);try{localStorage.setItem('po_dict',JSON.stringify(D))}catch(e){}buildForm();render();stat('Słownik wczytany z Supabase')}else await sbSaveDict()}
+ catch(e){stat('Słownik: '+e.message+' (czy wykonano plik SQL?)',1)}}
+async function sbSaveDict(){if(!ready)return;const{error}=await sb.from(T_STATE).upsert({owner_id:user.id,doc:D,updated_at:new Date().toISOString()},{onConflict:'owner_id'});stat(error?'Słownik: '+error.message:'Słownik zapisany',!!error)}
+function sbDictLater(){clearTimeout(dtm);dtm=setTimeout(sbSaveDict,800)}
+function renderAuth(){const a=$('auth');
+ if(user&&user.email){a.innerHTML=`<div class="hint">Zalogowano jako <b>${esc(user.email)}</b>.</div><button class="alt" style="margin-top:6px" onclick="sbOut()">Wyloguj</button>`;return}
+ a.innerHTML=`<div class="hint">${user?'Sesja tymczasowa tego urządzenia. Zaloguj się (to samo konto co w PPWR / TDS), aby mieć zamówienia na wielu urządzeniach.':'Brak sesji.'}</div><label>E-mail</label><input type="text" id="aem" autocomplete="email"><label>Hasło</label><input type="password" id="apw" autocomplete="current-password"><div class="row" style="margin-top:8px"><button onclick="sbAuth('in')">Zaloguj</button><button class="alt" onclick="sbAuth('up')">Utwórz konto</button></div>`}
+async function sbAuth(kind){if(!sb)return alert('Brak połączenia z Supabase.');const email=$('aem').value.trim(),password=$('apw').value;if(!email||password.length<6)return alert('Podaj e-mail i hasło (min. 6 znaków).');
+ try{const r=kind==='in'?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href}});
+  if(r.error)throw r.error;if(!r.data.session)return alert('Konto utworzone. Potwierdź e-mail, a potem zaloguj się.');
+  user=r.data.session.user;ready=true;S.id=null;S.pdfs={};S.positions.forEach(p=>{if(p.file)p.file.path=''});renderAuth();await sbLoadDict();sbList()}catch(e){alert(e.message)}}
+async function sbOut(){if(!confirm('Wylogować? Niezapisany szkic w tej przeglądarce zostanie usunięty.'))return;await sb.auth.signOut();localStorage.removeItem('po_draft');location.reload()}
+async function sbSave(){if(!ready){showMsg(['Brak połączenia z Supabase.']);return}
+ S.lang=$('lang').value;const r=validate('order');if(r.errors.length){showMsg(r.errors,r.warnings);return}
+ try{stat('Zapisuję…');if(!S.id)S.id=crypto.randomUUID();const dir=`${user.id}/${S.id}`;
+  for(const p of S.positions){const file=FILES[p.id];if(p.file&&!p.file.path&&file){const path=`${dir}/src/${p.id}-${(p.file.sha256||uid()).slice(0,12)}-${file.name.replace(/[^A-Za-z0-9._-]+/g,'_')}`;
+    const up=await bk().upload(path,file,{upsert:true});if(up.error)throw up.error;p.file.path=path;delete FILES[p.id]}}
+  for(const view of ['printer','internal',...(S.ws?['ws']:[])]){const path=`${dir}/${fileBase(view)}`;const up=await bk().upload(path,await pdfBlob(view),{upsert:true,contentType:'application/pdf'});if(up.error)throw up.error;S.pdfs[view]=path}
+  const name=`${S.head.order_number} ${S.head.version} · ${pos().v.product_name}${S.positions.length>1?` (+${S.positions.length-1})`:''}`;
+  const res=await sb.from(T_DOC).upsert({id:S.id,owner_id:user.id,name,data:S,updated_at:new Date().toISOString()},{onConflict:'id'});if(res.error)throw res.error;
+  saveDraft();buildForm();stat('Zapisano: '+name);showMsg([],[...r.warnings,...S.positions.flatMap((p,i)=>p.file&&!p.file.path?[`Poz. ${i+1}: plik źródłowy nie został wysłany – wgraj go ponownie.`]:[])],'Zamówienie zapisane w Supabase.');if($('p4').style.display!=='none')sbList()}
+ catch(e){stat('Błąd zapisu: '+e.message,1)}}
+async function sbList(){const box=$('list');if(!ready){box.innerHTML='<div class="hint">Brak połączenia.</div>';return}
+ const{data,error}=await sb.from(T_DOC).select('id,name,updated_at,pdfs:data->pdfs').order('updated_at',{ascending:false}).limit(100);
+ if(error){box.innerHTML=`<div class="hint err">${esc(error.message)}</div>`;return}
+ const names={printer:'PDF drukarnia',internal:'PDF wewnętrzny',ws:'Karta Pracy'};
+ box.innerHTML=data.map(x=>`<div class="card"><div class="hint"><b>${esc(x.name)}</b> · ${new Date(x.updated_at).toLocaleString()}</div><div class="row" style="margin-top:6px"><button data-a="load" data-id="${esc(x.id)}">Wczytaj</button>${Object.entries(x.pdfs||{}).map(([k,p])=>`<button class="soft" data-a="pdf" data-p="${esc(p)}">${names[k]||'PDF'}</button>`).join('')}<button class="x" data-a="del" data-id="${esc(x.id)}">✕</button></div></div>`).join('')||'<div class="hint">Brak zapisanych zamówień.</div>'}
+$('list').addEventListener('click',async e=>{const t=e.target,a=t.dataset.a;if(!a||!ready)return;
+ try{
+  if(a==='pdf'){const{data,error}=await bk().createSignedUrl(t.dataset.p,3600);if(error)throw error;window.open(data.signedUrl,'_blank')}
+  if(a==='load'){const{data,error}=await sb.from(T_DOC).select('id,data').eq('id',t.dataset.id).single();if(error)throw error;open_({...data.data,id:data.id});stat('Wczytano zamówienie')}
+  if(a==='del'){if(!confirm('Usunąć zamówienie wraz z plikami?'))return;
+   const{data,error}=await sb.from(T_DOC).select('data').eq('id',t.dataset.id).single();if(error)throw error;
+   const res=await sb.from(T_DOC).delete().eq('id',t.dataset.id);if(res.error)throw res.error;
+   const d=data.data,paths=[...Object.values(d.pdfs||{}),...(d.positions||[]).flatMap(p=>p.file?[p.file.path,...(p.file.versions||[]).map(v=>v.path)]:[])].filter(Boolean);
+   if(paths.length)await bk().remove(paths);
+   if(S.id===t.dataset.id){S.id=null;S.pdfs={};S.positions.forEach(p=>{if(p.file)p.file.path=''});saveDraft()}
+   sbList()}
+ }catch(err){stat('Supabase: '+err.message,1)}});
+
+$('lang').value=S.lang;tab(1);sbStart();
+</script>
+</body>
+</html>
